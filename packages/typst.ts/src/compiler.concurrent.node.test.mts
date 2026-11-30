@@ -21,7 +21,7 @@ it('initializes concurrent compilers without replacing their shared wasm instanc
   };
   const compilers = [createTypstCompiler(), createTypstCompiler()];
   await Promise.all(compilers.map(compiler => compiler.init({
-    getWrapper: async () => wrapper,
+    getWrapper: async () => ({ ...wrapper }),
     getModule: () => readFileSync(new URL('../../compiler/pkg/typst_ts_web_compiler_bg.wasm', import.meta.url)),
     beforeBuild: [disableDefaultFontAssets()],
   })));

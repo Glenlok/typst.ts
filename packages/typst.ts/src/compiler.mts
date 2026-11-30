@@ -471,17 +471,18 @@ export interface TypstCompiler {
   withIncrementalServer<T>(f: (s: IncrementalServer) => Promise<T>): Promise<T>;
 }
 
-const compilerInitializations = new WeakMap<typeof typst, Promise<unknown>>();
+const compilerInitializations = new WeakMap<(typeof typst)['default'], Promise<unknown>>();
 
 const gCompilerModule = (module: typeof typst) =>
   new LazyWasmModule(async (bin?: any) => {
-    let initialization = compilerInitializations.get(module);
+    const initializer = module.default;
+    let initialization = compilerInitializations.get(initializer);
     if (!initialization) {
-      initialization = module.default(bin).catch(error => {
-        compilerInitializations.delete(module);
+      initialization = initializer(bin).catch(error => {
+        compilerInitializations.delete(initializer);
         throw error;
       });
-      compilerInitializations.set(module, initialization);
+      compilerInitializations.set(initializer, initialization);
     }
     await Promise.all([initialization, bin]);
   });

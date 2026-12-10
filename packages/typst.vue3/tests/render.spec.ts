@@ -52,11 +52,11 @@ test('finds actual Typst function calls without matching literal lookalikes', as
   const result = await page.evaluate(async () => {
     const path = '/dist/index.es.js';
     const { findTypstFunctionCalls } = await import(path);
-    const source = '🧮 #lumina-note("41")[\\[^a\\]]\n' +
-      '#raw("#lumina-note(\\"41\\")[fake]")\n' +
-      '\\#lumina-note("41")[literal]';
+    const source = '🧮 #sample-note("41")[\\[^a\\]]\n' +
+      '#raw("#sample-note(\\"41\\")[fake]")\n' +
+      '\\#sample-note("41")[literal]';
     const calls: { start: number; end: number }[] =
-      await findTypstFunctionCalls(source, 'lumina-note');
+      await findTypstFunctionCalls(source, 'sample-note');
     return calls.map(call => ({
       ...call,
       source: source.slice(call.start, call.end),
@@ -65,7 +65,7 @@ test('finds actual Typst function calls without matching literal lookalikes', as
   expect(result).toEqual([{
     start: 3,
     end: 29,
-    source: '#lumina-note("41")[\\[^a\\]]',
+    source: '#sample-note("41")[\\[^a\\]]',
   }]);
 });
 
@@ -74,21 +74,21 @@ test('finds nested calls and rejects malformed Typst source', async ({ page }) =
   const result = await page.evaluate(async () => {
     const path = '/dist/index.es.js';
     const { findTypstFunctionCalls } = await import(path);
-    const source = '#quote[#lumina-note("41")[#lumina-note("42")[x]]] ' +
-      '`#lumina-note("43")[raw]`';
+    const source = '#quote[#sample-note("41")[#sample-note("42")[x]]] ' +
+      '`#sample-note("43")[raw]`';
     const calls: { start: number; end: number }[] =
-      await findTypstFunctionCalls(source, 'lumina-note');
+      await findTypstFunctionCalls(source, 'sample-note');
     let malformed: string | undefined;
     try {
-      await findTypstFunctionCalls('#lumina-note("41")[', 'lumina-note');
+      await findTypstFunctionCalls('#sample-note("41")[', 'sample-note');
     } catch (error) {
       malformed = String(error);
     }
     return { calls: calls.map(call => source.slice(call.start, call.end)), malformed };
   });
   expect(result.calls).toEqual([
-    '#lumina-note("41")[#lumina-note("42")[x]]',
-    '#lumina-note("42")[x]',
+    '#sample-note("41")[#sample-note("42")[x]]',
+    '#sample-note("42")[x]',
   ]);
   expect(result.malformed).toContain('Invalid Typst syntax');
 });
@@ -120,8 +120,8 @@ test('standalone encoded display math renders between surrounding paragraphs', a
   await page.goto('http://127.0.0.1:5173/tests/');
   const first = page.getByTestId('first');
   await page.getByLabel('Typst source', { exact: true }).fill(
-    '#let lumina-math(source) = eval(str(bytes(source)), mode: "markup")\n' +
-      'Before #lumina-math((36,32,120,94,50,32,36)) after',
+    '#let sample-math(source) = eval(str(bytes(source)), mode: "markup")\n' +
+      'Before #sample-math((36,32,120,94,50,32,36)) after',
   );
   const before = first.locator('.tsel').filter({ hasText: 'Before' });
   const after = first.locator('.tsel').filter({ hasText: 'after' });

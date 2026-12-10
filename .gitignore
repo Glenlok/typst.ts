@@ -16,6 +16,7 @@ playwright-report/
 /out.json
 
 target/
+/packages/*/pkg
 out/
 /assets/profile
 /assets/fonts

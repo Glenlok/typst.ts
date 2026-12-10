@@ -5,9 +5,9 @@ import Typst from '../dist/index.es.js';
 const params = new URLSearchParams(window.location.search);
 const diagram = (color: string) => new TextEncoder().encode(
   params.has('media')
-    ? `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><style>:root{--lumina-diagram-background:red}@media (prefers-color-scheme:dark){:root{--lumina-diagram-background:blue}}</style><rect width="40" height="40" fill="var(--lumina-diagram-background)"/></svg>`
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><style>:root{--sample-diagram-background:red}@media (prefers-color-scheme:dark){:root{--sample-diagram-background:blue}}</style><rect width="40" height="40" fill="var(--sample-diagram-background)"/></svg>`
     : params.has('themed')
-    ? `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><style>:root{--lumina-diagram-background:${color}}</style><rect width="40" height="40" fill="var(--lumina-diagram-background)"/></svg>`
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><style>:root{--sample-diagram-background:${color}}</style><rect width="40" height="40" fill="var(--sample-diagram-background)"/></svg>`
     : `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="${color}"/></svg>`,
 ).buffer;
 const firstAssets = ref([{ path: 'assets/demo.svg', bytes: diagram('red') }]);

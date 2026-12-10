@@ -1,23 +1,27 @@
 import { spawnSync } from 'child_process';
-import { existsSync, lstatSync, readdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync } from 'node:fs';
+import { isAbsolute, join, relative, sep } from 'node:path';
 
 const args = process.argv.slice(2);
-const workspaceBuild = realpathSync(process.cwd()).startsWith('/workspaces/');
+const metadata = spawnSync(
+  'cargo', ['metadata', '--locked', '--no-deps', '--format-version', '1', '--manifest-path', 'Cargo.toml'],
+  { encoding: 'utf8' },
+);
+if (metadata.error || metadata.status !== 0) {
+  process.stderr.write(metadata.stderr || String(metadata.error));
+  process.exit(metadata.status ?? 1);
+}
+const { target_directory: target, workspace_root: workspace } = JSON.parse(metadata.stdout);
+const within = (parent, child) => {
+  const path = relative(parent, child);
+  return path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+};
 let outputDir;
-if (workspaceBuild) {
+if (target !== '/tmp' && within('/tmp', target) && !within(workspace, target)) {
   if (args.some(arg => arg === '-o' || arg.startsWith('--output-dir'))) {
     throw new Error('The pinned build task manages the NAPI output directory under /tmp.');
   }
-  const storage = spawnSync(
-    'cargo', ['--storage-paths', '--manifest-path', 'Cargo.toml'],
-    { encoding: 'utf8' },
-  );
-  if (storage.error || storage.status !== 0) {
-    process.stderr.write(storage.stderr || String(storage.error));
-    process.exit(storage.status ?? 1);
-  }
-  outputDir = join(JSON.parse(storage.stdout).bundles, 'typst.node');
+  outputDir = join(target, 'typst.node');
 }
 
 const napiArgs = [

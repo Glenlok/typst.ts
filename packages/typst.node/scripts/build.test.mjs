@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -9,7 +9,11 @@ test('forwards NAPI options and locked Cargo arguments through Yarn', t => {
   const root = mkdtempSync(join(tmpdir(), 'typst-node-build-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'scripts'));
+  mkdirSync(join(root, 'bin'));
   copyFileSync(join(import.meta.dirname, 'build.mjs'), join(root, 'scripts', 'build.mjs'));
+  writeFileSync(join(root, 'bin/cargo'), `#!/bin/sh
+printf '{"workspace_root":"%s","target_directory":"%s/target"}\\n' "$TEST_WORKSPACE" "$TEST_WORKSPACE"
+`, { mode: 0o755 });
   writeFileSync(
     join(root, 'package.json'),
     JSON.stringify({
@@ -27,7 +31,11 @@ test('forwards NAPI options and locked Cargo arguments through Yarn', t => {
   const result = spawnSync(
     process.execPath,
     [join(root, 'scripts', 'build.mjs'), '--release', '--target', 'x86_64-unknown-linux-gnu'],
-    { cwd: root, encoding: 'utf8' },
+    {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}`, TEST_WORKSPACE: root },
+    },
   );
   assert.equal(result.status, 0, result.stderr);
   const line = result.stdout.split('\n').find(value => value.startsWith('NAPI_ARGS:'));
@@ -49,4 +57,50 @@ test('forwards NAPI options and locked Cargo arguments through Yarn', t => {
     '--',
     '--locked',
   ]);
+});
+
+test('uses standard Cargo metadata to route native bindings into the temporary target', t => {
+  const root = mkdtempSync(join(process.cwd(), '.napi-storage-test-'));
+  const output = mkdtempSync(join(tmpdir(), 'napi-storage-output-'));
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(output, { recursive: true, force: true });
+  });
+  mkdirSync(join(root, 'scripts'));
+  mkdirSync(join(root, 'bin'));
+  copyFileSync(join(import.meta.dirname, 'build.mjs'), join(root, 'scripts/build.mjs'));
+  writeFileSync(join(root, 'bin/cargo'), `#!/bin/sh
+if [ "$1" != metadata ]; then
+  echo "Only standard cargo metadata is available" >&2
+  exit 1
+fi
+printf '{"workspace_root":"%s","target_directory":"%s"}\\n' "$TEST_WORKSPACE" "$TEST_TARGET"
+`, { mode: 0o755 });
+  writeFileSync(join(root, 'package.json'), JSON.stringify({
+    private: true,
+    scripts: { napi: 'node capture.mjs', tsc: 'node -e "process.exit(0)"' },
+  }));
+  writeFileSync(join(root, 'index.ts'), 'export {};');
+  writeFileSync(join(root, 'capture.mjs'), `
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const args = process.argv.slice(2);
+const dir = args[args.indexOf('--output-dir') + 1];
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, 'binding.node'), 'native fixture');
+writeFileSync(join(dir, 'index-napi.js'), 'module.exports = {};');
+`);
+  const result = spawnSync(process.execPath, [join(root, 'scripts/build.mjs')], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${join(root, 'bin')}:${process.env.PATH}`,
+      TEST_TARGET: join(output, 'target'),
+      TEST_WORKSPACE: root,
+    },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readlinkSync(join(root, 'binding.node')), join(output, 'target/typst.node/binding.node'));
+  assert.equal(readlinkSync(join(root, 'index-napi.js')), join(output, 'target/typst.node/index-napi.js'));
 });

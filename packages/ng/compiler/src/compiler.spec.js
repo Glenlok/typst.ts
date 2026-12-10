@@ -20,6 +20,12 @@ const targetRoot = JSON.parse(
     { cwd: root, encoding: 'utf8' }
   )
 ).target_directory;
+const cliEnv = {
+  ...process.env,
+  PATH: [join(targetRoot, 'dist'), join(targetRoot, 'debug'), process.env.PATH]
+    .filter(Boolean)
+    .join(delimiter),
+};
 const compilerWasmPath = join(root, 'packages/compiler/pkg/typst_ts_web_compiler_bg.wasm');
 const fontPath = join(root, 'assets/data/LibertinusSerif-Regular-subset.otf');
 const fixture = {
@@ -157,7 +163,7 @@ test('cli defaults to official typst and typst-ts-cli for vector', async () => {
 
 test('official cli SVG matches node plain SVG', { skip: !(await hasCommand('typst')) }, async () => {
   const node = await createNodeCompiler();
-  const cli = await createCliCompiler();
+  const cli = await createCliCompiler({ env: cliEnv });
 
   const nodeSvg = await node.plainSvg(fixture);
   const cliSvg = await cli.plainSvg(fixture);
@@ -166,7 +172,7 @@ test('official cli SVG matches node plain SVG', { skip: !(await hasCommand('typs
 });
 
 test('typst-ts-cli vector backend returns an artifact', { skip: !(await hasCommand('typst-ts-cli')) }, async () => {
-  const compiler = await createCliCompiler();
+  const compiler = await createCliCompiler({ env: cliEnv });
   const vector = await compiler.vector(fixture);
 
   assert.ok(vector instanceof Uint8Array);
@@ -176,12 +182,7 @@ test('typst-ts-cli vector backend returns an artifact', { skip: !(await hasComma
 function hasCommand(command) {
   return new Promise(resolve => {
     const child = spawn(command, ['--version'], {
-      env: {
-        ...process.env,
-        PATH: [join(targetRoot, 'dist'), join(targetRoot, 'debug'), process.env.PATH]
-          .filter(Boolean)
-          .join(delimiter),
-      },
+      env: cliEnv,
       stdio: 'ignore',
     });
 

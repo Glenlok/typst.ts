@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process';
-import { existsSync, lstatSync, readdirSync, symlinkSync, unlinkSync } from 'node:fs';
+import { existsSync, lstatSync, readlinkSync, readdirSync, symlinkSync, unlinkSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -73,8 +73,15 @@ if (outputDir) {
   }
   for (const name of ['index.ts', 'index.js']) {
     const source = join(outputDir, name);
-    if (!existsSync(source) && !lstatSync(source, { throwIfNoEntry: false })) {
-      symlinkSync(join(process.cwd(), name), source);
+    const workspaceFile = join(process.cwd(), name);
+    const existing = lstatSync(source, { throwIfNoEntry: false });
+    if (existing?.isSymbolicLink()) {
+      if (readlinkSync(source) !== workspaceFile) {
+        unlinkSync(source);
+        symlinkSync(workspaceFile, source);
+      }
+    } else if (!existsSync(source)) {
+      symlinkSync(workspaceFile, source);
     }
   }
 }

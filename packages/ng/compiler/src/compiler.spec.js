@@ -4,7 +4,7 @@ import { constants } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 
 import { createCliCompiler } from './cli.mjs';
 import { createCompiler } from './index.mjs';
@@ -13,6 +13,13 @@ import { createWasmCompiler } from './wasm.mjs';
 import { createWasmWorkerCompiler } from './wasm-worker.mjs';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const targetRoot = JSON.parse(
+  execFileSync(
+    'cargo',
+    ['metadata', '--offline', '--locked', '--no-deps', '--format-version', '1', '--manifest-path', join(root, 'Cargo.toml')],
+    { cwd: root, encoding: 'utf8' }
+  )
+).target_directory;
 const compilerWasmPath = join(root, 'packages/compiler/pkg/typst_ts_web_compiler_bg.wasm');
 const fontPath = join(root, 'assets/data/LibertinusSerif-Regular-subset.otf');
 const fixture = {
@@ -171,7 +178,7 @@ function hasCommand(command) {
     const child = spawn(command, ['--version'], {
       env: {
         ...process.env,
-        PATH: [join(root, 'target/dist'), join(root, 'target/debug'), process.env.PATH]
+        PATH: [join(targetRoot, 'dist'), join(targetRoot, 'debug'), process.env.PATH]
           .filter(Boolean)
           .join(delimiter),
       },

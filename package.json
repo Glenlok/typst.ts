@@ -34,7 +34,7 @@
   ],
   "scripts": {
     "dev": "cargo build --locked --bin typst-ts-dev-server && yarn dev:run",
-    "dev:run": "target/debug/typst-ts-dev-server run http --corpus ./fuzzers/corpora/",
+    "dev:run": "cargo run --locked --bin typst-ts-dev-server -- run http --corpus ./fuzzers/corpora/",
     "corpus": "cargo run --locked --release --bin typst-ts-dev-server -- compile corpus --cat foundations,html,introspection,layout,loading,math,model,pdf,pdftags,playground,scripting,styling,symbols,syntax,text,visualize,lint,viewers,skyzh-cv",
     "install:pure": "yarn install --frozen-lockfile",
     "postinstall": "node scripts/fix-hoisted-typescript-link.mjs",

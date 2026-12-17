@@ -42,7 +42,7 @@
 		"@myriaddreamin/typst.ts": "0.8.0-rc4",
 		"playwright": "1.54.1",
 		"typescript": "5.9.3",
-		"vite": "7.3.1",
+		"vite": "7.3.8",
 		"@sveltejs/adapter-auto": "7.0.1",
 		"@sveltejs/kit": "2.53.3",
 		"@sveltejs/package": "2.5.7",
